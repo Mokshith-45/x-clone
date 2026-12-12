@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build & output folders
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Package lock files (never format these)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Environment & cache files
+.env*
+.cache/
+.turbo/
+.vercel/
+
+# Minified or generated assets
+*.min.js
+*.min.css
+public/
