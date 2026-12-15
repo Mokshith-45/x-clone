@@ -2,7 +2,12 @@ import { Button } from "@/components/ui/button";
 import NotificationItem from "@/components/NotificationItem";
 import PostCard from "@/components/PostCard";
 import PostComposer from "@/components/PostComposer";
-import { notices, posts } from "@/data/mock";
+import {
+  likedStoryPost,
+  storyNotice,
+  storyPost,
+  storyUser,
+} from "@/stories/fixtures";
 export default { title: "UI" };
 const noop = () => {};
 export const Buttons = () => (
@@ -13,12 +18,16 @@ export const Buttons = () => (
     <Button disabled>Disabled</Button>
   </div>
 );
-export const Post = () => <PostCard post={posts[0]} onLike={noop} />;
+export const Post = () => (
+  <PostCard post={storyPost} author={storyUser} onLike={noop} />
+);
 export const LikedPost = () => (
-  <PostCard post={{ ...posts[1], liked: true }} onLike={noop} />
+  <PostCard post={likedStoryPost} author={storyUser} onLike={noop} />
 );
 export const Composer = () => <PostComposer onPost={noop} />;
-export const Notification = () => <NotificationItem notice={notices[0]} />;
+export const Notification = () => (
+  <NotificationItem notice={storyNotice} actor={storyUser} />
+);
 export const Colours = () => (
   <div className="flex gap-2">
     {[

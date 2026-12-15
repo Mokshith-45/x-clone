@@ -3,9 +3,8 @@ export interface User {
   name: string;
   handle: string;
   verified: boolean;
-  avatar: string;
+  avatar: string | null;
   bio: string;
-  location: string;
 }
 export interface Post {
   id: string;

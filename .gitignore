@@ -10,6 +10,7 @@ build/
 dist/
 coverage/
 storybook-static/
+*.tsbuildinfo
 
 # Local environment files (keep the example template tracked)
 .env

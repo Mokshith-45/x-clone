@@ -7,8 +7,8 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { users } from "@/data/mock";
-import type { Post } from "@/types";
+import DefaultAvatar from "@/components/DefaultAvatar";
+import type { Post, User } from "@/types";
 const age = (t: number) => {
   const m = Math.max(1, Math.floor((Date.now() - t) / 60000));
   return m < 60
@@ -17,34 +17,36 @@ const age = (t: number) => {
       ? `${Math.floor(m / 60)}h`
       : `${Math.floor(m / 1440)}d`;
 };
+// Displays a post's author, content, and available social actions.
 export default function PostCard({
   post,
+  author,
   onLike,
   onDelete,
 }: {
   post: Post;
+  author: User;
   onLike: () => void;
   onDelete?: () => void;
 }) {
-  const u = users.find((x) => x.id === post.authorId) ?? users[0];
   return (
     <article className="flex gap-3 border-b border-line p-4 hover:bg-surface/50">
-      <Link href={`/u/${u.handle}`} aria-label={u.name} className="shrink-0">
-        <img src={u.avatar} alt="" className="size-10 rounded-full" />
+      <Link href={`/u/${author.handle}`} aria-label={author.name} className="shrink-0">
+        <DefaultAvatar src={author.avatar} name={author.name} />
       </Link>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1">
           <Link
-            href={`/u/${u.handle}`}
+            href={`/u/${author.handle}`}
             className="truncate font-bold hover:underline"
           >
-            {u.name}
+            {author.name}
           </Link>
-          {u.verified && <BadgeCheck className="size-4 text-brand" />}
+          {author.verified && <BadgeCheck className="size-4 text-brand" />}
           <span className="truncate text-muted">
-            @{u.handle} · {age(post.createdAt)}
+            @{author.handle} · {age(post.createdAt)}
           </span>
-          {u.id === "me" && (
+          {author.id === "me" && (
             <button
               onClick={() => confirm("Delete this post?") && onDelete?.()}
               aria-label="Delete post"

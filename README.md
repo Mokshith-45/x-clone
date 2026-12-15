@@ -1,123 +1,146 @@
 # X Clone
 
-A responsive Twitter-style social app MVP built with Next.js. The repository is currently at the UI-demo stage: screens use mock data, and demo interactions are stored in the browser. Supabase is the planned database platform; production authentication, database access, and real-time features have not been connected yet.
+A responsive X-inspired social app MVP built with Next.js, TypeScript, Tailwind CSS, TanStack Query, and Supabase Auth.
 
-> This is an independent learning project and is not affiliated with X Corp.
-
-## Current status
+## Phase 1 status
 
 | Area | Status |
 | --- | --- |
-| Frontend | Next.js App Router, React, TypeScript, and Tailwind CSS |
-| UI | Home feed, profile, post detail/replies, notifications, and login/sign-up demo screens |
-| Design system | Initial theme and UI primitives; full shadcn/ui customization and required state coverage remain |
-| Demo interactions | Create and delete posts, like posts, reply, follow, and choose a local image preview |
-| Demo state | TanStack Query with mock data and browser `localStorage`; data is local to the browser |
-| Component docs | Storybook is configured with initial component and theme stories |
-| Backend and database | Supabase is planned; no live integration or schema migrations yet |
-| Deployment | Not configured in this repository yet |
+| Authentication | Supabase email signup/sign-in, email confirmation, resend flow, and sign-out are implemented |
+| Sessions | `@supabase/ssr` cookie sessions with `src/middleware.ts` refresh and protected-route checks |
+| User identity | Authenticated profile data is read from `public.profiles` under existing RLS policies |
+| Avatars | Uses the stored avatar URL or a local neutral silhouette fallback |
+| Social features | Feed, posting, follows, likes, replies, and notifications are intentionally not connected yet |
+| Demo data | Removed from runtime; isolated static examples remain under `src/stories/fixtures.ts` |
+| Deployment | Not configured in this repository |
 
-The login and sign-up screens are visual demos, not real authentication. The notification feed is mock data. Image selection creates a local preview; it does not upload an image to a storage provider.
+This phase does not create database tables or migrations. It assumes the Supabase schema, RLS policies, profile-creation trigger, and notification triggers described in the project brief already exist. No service-role key is used.
 
-## Technology
+## Tech stack
 
-- **Frontend:** Next.js App Router, React, TypeScript, Tailwind CSS
-- **Components:** reusable React components with a small themed UI primitive set
-- **Data/state:** TanStack Query
-- **Component documentation:** Storybook
-- **Planned backend/database:** Supabase (Postgres; Supabase Auth can be integrated with it)
-
-The project brief also calls for a documented design system, complete feature flows, deployment, and decisions about backend execution, real-time notifications, and image hosting. Those items are not represented as completed here; see [Project structure](#project-structure) and [Next steps](#next-steps).
+- Next.js 15 App Router, React, TypeScript, and Tailwind CSS
+- TanStack Query for authenticated profile caching
+- Supabase Auth, Postgres Data API, and `@supabase/ssr`
+- Zod for signup, sign-in, and resend input validation
+- Storybook for isolated component examples
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     Browser[Browser]
-    Next[Next.js App Router<br/>UI and routes]
-    Demo[TanStack Query<br/>mock data and localStorage]
-    Supabase[Supabase<br/>Postgres and Auth<br/>(planned)]
-    Realtime[Real-time notifications<br/>provider undecided]
-    Images[Image hosting<br/>provider undecided]
+    Next[Next.js App Router]
+    Middleware[Next.js middleware.ts<br/>refreshes and verifies cookies]
+    Auth[Supabase Auth]
+    Profiles[Supabase Postgres<br/>profiles with existing RLS]
+    Stories[Separate Storybook build<br/>isolated fixtures]
 
     Browser --> Next
-    Next --> Demo
-    Next -. future data/auth integration .-> Supabase
-    Supabase -. future notification integration .-> Realtime
-    Next -. future image uploads .-> Images
+    Next --> Middleware
+    Middleware --> Auth
+    Next --> Auth
+    Next --> Profiles
 ```
 
-Solid arrows show the current UI-demo path. Dashed arrows are planned integrations; the real-time and image-hosting services have not been selected.
+The browser and server use separate Supabase clients backed by the same cookie session. Middleware verifies the user before protected routes continue. Profile reads use the authenticated user's session and existing RLS policies.
 
 ## Project structure
 
 ```text
 .
-├── .storybook/                 # Storybook setup
+├── .storybook/                      # Storybook configuration
 ├── src/
-│   ├── app/                    # Next.js routes and app-level providers
-│   ├── components/             # Shared UI and feature components
-│   │   └── ui/                 # Reusable UI primitives
-│   ├── data/                   # Demo/mock data
-│   ├── hooks/                  # Client state and query hooks
-│   ├── services/               # Current local demo persistence; future data access
-│   ├── stories/                # Storybook stories
-│   └── types/                  # Shared TypeScript types
-├── supabase/
-│   ├── functions/              # Reserved for Supabase Edge Functions, if needed
-│   ├── migrations/             # Database schema migrations (none created yet)
-│   └── README.md               # Supabase setup and schema status
-├── DECISIONS.md                # Architecture decision log and open decisions
-├── .env.example                # Names of optional local Supabase variables
+│   ├── app/
+│   │   ├── (main)/                   # Protected home, profile, post, notifications routes
+│   │   ├── auth/confirm/             # Email token-hash verification callback
+│   │   ├── login/                    # Login/signup route
+│   │   ├── layout.tsx                # Global styles and providers
+│   │   └── providers.tsx             # Query and auth providers
+│   ├── middleware.ts                 # Supabase session refresh and route guards
+│   ├── components/
+│   │   ├── auth/                     # Login, signup, confirmation and resend UI
+│   │   ├── ui/                       # Shared UI primitives
+│   │   ├── AppShell.tsx              # Authenticated navigation and account identity
+│   │   └── DefaultAvatar.tsx         # Stored avatar or neutral fallback
+│   ├── contexts/auth-context.tsx     # Shared verified client auth state
+│   ├── hooks/useProfile.ts           # User-scoped profile queries
+│   ├── lib/supabase/                 # Browser, server, config and middleware clients
+│   ├── stories/                      # Storybook stories and isolated fixtures
+│   └── types/database.types.ts       # Phase 1 profile table projection
+├── DECISIONS.md                      # Architecture decisions
+├── .env.example                      # Placeholder-only configuration
 └── package.json
 ```
 
-Supabase provides the planned managed backend services, so this UI-demo scaffold does not add a separate Express server. Keep database changes in versioned migrations under `supabase/migrations/`. Add server-side functions only when a feature needs trusted server logic; do not put privileged keys in browser code.
-
-## Run locally
+## Local setup
 
 Requirements: Node.js and npm.
 
-```bash
-npm install
-npm run dev
+1. Copy `.env.example` to `.env.local`.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` to the base project URL and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the public publishable key. The legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` name is also supported.
+3. Install dependencies and start Next.js:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+4. Visit [http://localhost:3000](http://localhost:3000).
+
+Do not use a secret or service-role key in any `NEXT_PUBLIC_*` variable. Local environment files are ignored by Git; commit only the placeholder `.env.example`.
+
+## Supabase Auth dashboard setup
+
+Email confirmation must remain enabled. Add these allowed redirect URLs under **Authentication → URL Configuration**:
+
+- `http://localhost:3000/auth/confirm`
+- `https://<your-deployed-domain>/auth/confirm`
+
+Set the project Site URL to the canonical deployed origin when deploying. The application supplies the current app origin as `emailRedirectTo`.
+
+For **Authentication → Email → Confirm signup**, use a token-hash link that points directly to the app callback:
+
+```html
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">
+  Confirm your email
+</a>
 ```
 
-Open [http://localhost:3000](http://localhost:3000). No Supabase project or environment variables are required for the current mock-data demo.
+The callback at `/auth/confirm` validates `token_hash` with Supabase `verifyOtp` (`type: "email"`), establishes the cookie session, and redirects to `/home`. Invalid, expired, or used links return to sign-in with an option to request another confirmation email. No redirect destination is accepted from callback parameters.
 
-To run Storybook:
+## Current feature boundaries
+
+- Authenticated routes: `/home`, `/notifications`, `/u/[handle]`, and `/post/[id]`.
+- Signup metadata sends `display_name`; the existing database trigger owns profile creation and username generation.
+- The app reads the stored profile username and does not create or repair profiles from the browser.
+- Home, notifications, and post detail show honest empty/unavailable states until later backend phases.
+- Profile routes read real profile fields; follower counts and social data are not fabricated.
+- Storybook fixtures are isolated and do not feed app routes.
+
+The typed Supabase schema currently covers the read-only profile projection used in this phase. Full generated types for the other tables remain a follow-up because the provided public key cannot access schema introspection; no secret key was requested or used. Generate full database types from the project schema before adding queries or mutations for other tables.
+
+## Checks
 
 ```bash
-npm run storybook
-```
-
-Storybook is available at [http://localhost:6006](http://localhost:6006).
-
-To create a production build:
-
-```bash
+npx tsc --noEmit
 npm run build
+npm run build-storybook
 ```
 
-## Supabase setup (planned)
+The repository does not currently define an `npm run lint` script.
 
-1. Create a Supabase project.
-2. Copy `.env.example` to `.env.local` and fill in the project URL and public client key.
-3. Add the Supabase client dependency and implement the client/server integration when replacing the demo data layer.
-4. Create and review SQL migrations in `supabase/migrations/`; enable Row Level Security and policies before exposing tables to the client.
+## Manual authentication checks
 
-The current app does not read these environment variables yet. The public client key is intended for browser use only with appropriate database policies. Never expose a Supabase service-role/secret key in a `NEXT_PUBLIC_*` variable or commit real credentials.
+Using your own test email and the dashboard configuration above:
 
-## MVP scope and next steps
+1. Sign up with a display name, valid email, and matching passwords of at least eight characters.
+2. Confirm signup opens the email confirmation state without granting access to `/home`.
+3. Use the confirmation link and verify that it returns to `/home`; refresh and confirm the session remains active.
+4. Sign out, then verify `/home` redirects to `/login`.
+5. Try invalid credentials and an expired or reused confirmation link; verify the UI shows an error and offers a resend path.
 
-The target MVP in the project brief includes accounts, profiles, posting, follows, a feed, likes, replies, and real-time notifications. The current UI is a starting point, not a claim that those features are deployed or backed by real user accounts.
-
-1. Research and record the open decisions in [DECISIONS.md](./DECISIONS.md).
-2. Design the Supabase schema for profiles, posts, follows, likes, replies, and notifications; add migrations and Row Level Security policies.
-3. Integrate Supabase authentication and replace local demo persistence with real data access.
-4. Complete and test feature flows, loading/empty/error states, responsive and accessible UI, and Storybook coverage.
-5. Deploy the app and Storybook, then document the live architecture and demo setup.
+Automated builds do not send email or create accounts. Real signup, resend, and confirmation delivery must be checked manually in the configured Supabase project.
 
 ## License
 
-No license has been added yet. Add one before distributing or accepting contributions under an open-source license.
+No license has been added yet.

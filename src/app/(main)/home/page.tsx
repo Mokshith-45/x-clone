@@ -1,62 +1,32 @@
 "use client";
-import { useState } from "react";
-import PostCard from "@/components/PostCard";
+
 import PostComposer from "@/components/PostComposer";
-import { usePosts } from "@/hooks/usePosts";
+import { useCurrentProfile } from "@/hooks/useProfile";
+
+// Shows an honest empty timeline until feed and posting APIs are implemented.
 export default function HomePage() {
-  const { data, isPending, isError, add, like, remove, following } = usePosts();
-  const [tab, setTab] = useState<"For you" | "Following">("For you");
-  const [limit, setLimit] = useState(8);
-  const list = (data ?? [])
-    .filter(
-      (p) =>
-        tab === "For you" ||
-        p.authorId === "me" ||
-        following.includes(p.authorId),
-    )
-    .sort((a, b) => b.createdAt - a.createdAt);
+  const { data: profile } = useCurrentProfile();
+
   return (
     <>
-      <header className="sticky top-0 flex border-b border-line bg-bg/85 backdrop-blur">
-        {(["For you", "Following"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => {
-              setTab(t);
-              setLimit(8);
-            }}
-            className={`flex-1 py-4 hover:bg-surface ${tab === t ? "font-bold" : "text-muted"}`}
-          >
-            <span className={tab === t ? "border-b-4 border-brand pb-3" : ""}>
-              {t}
-            </span>
-          </button>
-        ))}
+      <header className="sticky top-0 border-b border-line bg-bg/85 p-4 backdrop-blur">
+        <h1 className="text-xl font-extrabold">Home</h1>
       </header>
-      <PostComposer onPost={add} />
-      {isPending && <p className="p-4 text-muted">Loading posts…</p>}
-      {isError && (
-        <p className="p-4">Posts didn’t load. Refresh to try again.</p>
-      )}
-      {data && !list.length && (
-        <p className="p-4 text-muted">No posts yet. Write the first one.</p>
-      )}
-      {list.slice(0, limit).map((p) => (
-        <PostCard
-          key={p.id}
-          post={p}
-          onLike={() => like(p.id)}
-          onDelete={() => remove(p.id)}
-        />
-      ))}
-      {limit < list.length && (
-        <button
-          onClick={() => setLimit(limit + 8)}
-          className="w-full p-4 text-brand"
-        >
-          Load more
-        </button>
-      )}
+      <PostComposer
+        disabled
+        displayName={profile?.display_name ?? "Your profile"}
+        avatarUrl={profile?.avatar_url ?? null}
+      />
+      <section className="flex flex-col items-center gap-3 p-8 text-center">
+        <h2 className="text-2xl font-extrabold">Welcome to X</h2>
+        <p className="max-w-sm text-muted">
+          Your timeline is currently empty. Posts from accounts you follow will
+          appear here once the feed is connected.
+        </p>
+        <p className="text-sm text-muted">
+          Posting and social actions will be available in a later phase.
+        </p>
+      </section>
     </>
   );
 }

@@ -12,6 +12,7 @@ const button = cva(
     defaultVariants: { variant: "primary" },
   },
 );
+// Renders a shared button primitive with the project's visual variants.
 export function Button({
   variant,
   className,
