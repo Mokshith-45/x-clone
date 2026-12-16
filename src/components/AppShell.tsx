@@ -9,19 +9,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import DefaultAvatar from "@/components/DefaultAvatar";
 import { useAuth } from "@/contexts/auth-context";
 import { useCurrentProfile } from "@/hooks/useProfile";
+import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
+import { useUnreadNotificationCount } from "@/hooks/useNotifications";
 import { createClient } from "@/lib/supabase/client";
+import NotificationBadge from "@/components/NotificationBadge";
 import WhoToFollow from "@/components/WhoToFollow";
 
 const item =
   "flex items-center gap-4 rounded-full p-3 text-xl hover:bg-surface";
 
-// Provides responsive navigation and the authenticated user's account details.
+/**
+ * Renders authenticated navigation, one notification channel, and the unread badge.
+ */
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { status, error: authError } = useAuth();
   const profileQuery = useCurrentProfile();
+  const unreadNotifications = useUnreadNotificationCount();
   const [logoutError, setLogoutError] = useState("");
+  useRealtimeNotifications();
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
@@ -124,8 +131,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Home aria-hidden="true" />
           <span className="hidden xl:inline">Home</span>
         </Link>
-        <Link href="/notifications" className={item} aria-label="Notifications">
-          <Bell aria-hidden="true" />
+        <Link
+          href="/notifications"
+          className={`${item} relative`}
+          aria-label={
+            unreadNotifications.data
+              ? `Notifications, ${unreadNotifications.data} unread`
+              : "Notifications"
+          }
+        >
+          <span className="relative">
+            <Bell aria-hidden="true" />
+            <NotificationBadge count={unreadNotifications.data} />
+          </span>
           <span className="hidden xl:inline">Notifications</span>
         </Link>
         <Link href="/people" className={item} aria-label="People">

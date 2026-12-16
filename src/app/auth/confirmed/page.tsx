@@ -1,6 +1,5 @@
 // Confirms successful email verification and directs the user to sign in.
 import Link from "next/link";
-import InlineNotice from "@/components/ui/InlineNotice";
 
 /**
  * Shows the verified-email state after Supabase accepts the confirmation token.
@@ -19,15 +18,11 @@ export default async function ConfirmedPage({
         <span aria-hidden="true" className="text-2xl">✓</span>
       </div>
       <h1 className="text-3xl font-extrabold">Your email is confirmed</h1>
-      <InlineNotice
-        tone="success"
-        title={sessionActive ? "Confirmation complete" : "Next step"}
-        message={
-          sessionActive
-            ? "Your email was confirmed, but the confirmation session could not be cleared. You may already be signed in."
-            : "Your email is confirmed. Please sign in with the email address you registered with."
-        }
-      />
+      <p className="text-muted">
+        {sessionActive
+          ? "Your email was confirmed, but the confirmation session could not be cleared. You may already be signed in."
+          : "Please sign in with the email address you registered with."}
+      </p>
       <Link
         href={sessionActive ? "/home" : "/login"}
         className="rounded-full bg-text p-3 text-center font-bold text-bg"

@@ -12,6 +12,15 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useCurrentProfile, useProfileByUsername } from "@/hooks/useProfile";
 import { useProfileCounts } from "@/hooks/useSocial";
+import {
+  flattenPostPages,
+  useDeletePost,
+  useProfilePostCount,
+  useProfilePosts,
+} from "@/hooks/usePosts";
+import ConnectedPostCard from "@/components/ConnectedPostCard";
+import PostSkeleton from "@/components/PostSkeleton";
+import InfiniteScrollSentinel from "@/components/InfiniteScrollSentinel";
 
 /**
  * Loads an account by username and redirects the owner after username changes.
@@ -24,6 +33,10 @@ export default function Profile() {
   const profileQuery = useProfileByUsername(handle);
   const profile = profileQuery.data;
   const counts = useProfileCounts(profile?.id);
+  const postsQuery = useProfilePosts(profile?.id);
+  const postCount = useProfilePostCount(profile?.id);
+  const deletePost = useDeletePost();
+  const posts = flattenPostPages(postsQuery.data?.pages);
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
@@ -98,6 +111,7 @@ export default function Profile() {
           ) : (
             <FollowButton
               targetId={profile.id}
+              targetUsername={profile.username}
               className="px-5 py-2"
             />
           )}
@@ -134,8 +148,61 @@ export default function Profile() {
           </div>
         )}
       </section>
-      <section className="p-6 text-center text-muted">
-        Posts will appear here when posting is implemented.
+      <section>
+        <header className="border-b border-line p-4">
+          <h2 className="font-extrabold">Posts</h2>
+          <p className="text-sm text-muted">
+            {postCount.isPending
+              ? "Loading post count…"
+              : postCount.isError
+                ? "Post count unavailable"
+                : `${postCount.data} ${postCount.data === 1 ? "post" : "posts"}`}
+          </p>
+        </header>
+        {postsQuery.isPending ? (
+          Array.from({ length: 3 }, (_, index) => <PostSkeleton key={index} />)
+        ) : postsQuery.isError && posts.length === 0 ? (
+          <section className="p-6 text-center">
+            <p className="text-muted">Posts could not be loaded.</p>
+            <button
+              type="button"
+              onClick={() => void postsQuery.refetch()}
+              className="mt-3 font-bold text-brand"
+            >
+              Retry
+            </button>
+          </section>
+        ) : posts.length ? (
+          <>
+            {posts.map((post) => (
+              <ConnectedPostCard
+                key={post.id}
+                post={post}
+                onDelete={async () => {
+                  await deletePost.mutateAsync(post);
+                }}
+              />
+            ))}
+            <InfiniteScrollSentinel
+              hasNextPage={Boolean(postsQuery.hasNextPage)}
+              isFetching={postsQuery.isFetchingNextPage}
+              isError={postsQuery.isFetchNextPageError}
+              onLoadMore={() => {
+                if (postsQuery.hasNextPage && !postsQuery.isFetchingNextPage) {
+                  void postsQuery.fetchNextPage();
+                } else if (postsQuery.isFetchNextPageError) {
+                  void postsQuery.fetchNextPage();
+                }
+              }}
+            />
+          </>
+        ) : (
+          <p className="p-8 text-center text-muted">
+            {isOwnProfile
+              ? "No posts yet. Share your first post."
+              : `@${profile.username} hasn't posted yet.`}
+          </p>
+        )}
       </section>
       {isOwnProfile && editing && (
         <EditProfileDialog

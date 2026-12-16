@@ -377,6 +377,7 @@ export function useFollowAction(targetId: string, currentFollowing: boolean) {
         queryClient.invalidateQueries({ queryKey: socialKeys.counts(user.id, targetId) }),
         queryClient.invalidateQueries({ queryKey: socialKeys.counts(user.id, user.id) }),
         queryClient.invalidateQueries({ queryKey: socialKeys.root(user.id) }),
+        queryClient.invalidateQueries({ queryKey: ["feed", "following", user.id] }),
       ]);
     },
   });

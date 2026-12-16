@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
   try {
     uploaded = await uploadAvatar(auth.user.id, image);
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("Avatar image operations are unavailable.")) {
+    if (error instanceof Error && error.message.startsWith("Cloudinary image operations are unavailable.")) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
     console.error("Cloudinary avatar upload failed.");

@@ -42,6 +42,7 @@ export default function PeopleCard({
       </div>
       <FollowButton
         targetId={account.id}
+        targetUsername={account.username}
         initialFollowing={account.isFollowing}
       />
     </article>

@@ -1,3 +1,4 @@
+// Defines the shared button primitive and its standard action variants.
 import { cva, type VariantProps } from "class-variance-authority";
 const button = cva(
   "rounded-full px-4 py-1.5 font-bold transition-colors disabled:opacity-50",
@@ -7,6 +8,7 @@ const button = cva(
         primary: "bg-brand text-white",
         solid: "bg-text text-bg",
         outline: "border border-line hover:bg-surface",
+        destructive: "bg-red-600 text-white hover:bg-red-700",
       },
     },
     defaultVariants: { variant: "primary" },

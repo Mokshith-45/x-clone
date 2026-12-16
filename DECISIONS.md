@@ -1,25 +1,35 @@
 # Architecture decisions
 
-## Phase 1: authentication and schema boundaries
+## Existing application boundaries
 
-- Use Supabase Auth with `@supabase/ssr` cookie sessions and server-verified `auth.getUser()` checks.
-- Keep user/profile identity keyed by the Supabase UUID; usernames are editable display identifiers.
-- Reuse existing tables, RLS policies, profile-creation trigger, and notification triggers. Do not use a service-role key, duplicate profile creation, or client-inserted notifications.
-- Keep runtime demo content out of the application. Storybook fixtures remain isolated from live routes.
+- Keep Supabase Auth cookie sessions and verify the current user with `auth.getUser()` in protected Route Handlers.
+- Use the session-scoped Supabase client and existing RLS; never use a service-role key to bypass row ownership.
+- Keep profile/post identity on UUIDs and use public profile fields only; never expose authentication email addresses.
+- Preserve the existing posts, follows, likes, replies, and notifications tables, constraints, policies, and trigger behavior. No live schema changes are applied by the app.
+- Keep image operations server-side through the existing Cloudinary client and validate image bytes before upload.
 
-## Phase 2: profile and social graph
+## Engagement and replies
 
-- Use Cloudinary instead of Supabase Storage for profile images so the image workflow can later support post media with the same provider.
-- Perform signed avatar uploads and deletions only in authenticated Node.js Route Handlers. The browser never receives Cloudinary credentials or chooses the trusted asset public ID.
-- Validate and re-encode avatar images with Sharp before upload; enforce a 3 MB limit and accept only decoded JPEG, PNG, or WebP input.
-- Upload a unique user-namespaced avatar first, persist the Cloudinary response to the authenticated user's profile, and delete the prior asset only after the database update succeeds. Use conditional updates to avoid deleting an asset still referenced by a concurrent change.
-- Treat Cloudinary cleanup as best effort after the profile reference is updated. Return a sanitized warning when cleanup cannot be confirmed rather than claiming success.
-- Use simple newest-first account discovery and a paginated directory instead of search, personalization, or recommendation algorithms.
-- Use profile UUIDs for all follow relationships and cache scoping. Usernames are normalized for profile URLs but are never relationship identifiers.
-- Let the existing database follow trigger create notifications. The app does not insert a second notification or call the trigger using RPC.
-- Preserve the current database schema and RLS. A case-insensitive unique username index is only an optional, separately reviewed migration because the existing constraint may be case-sensitive.
-- Keep avatar writes inside this app's server-side Cloudinary flow, but recognize that the supplied authenticated column grants still permit direct database writes by other clients; stronger global enforcement needs separate database permission design.
+- Store likes and replies in their existing relational tables instead of adding denormalized counters to posts.
+- Read exact like/reply counts without downloading all relation rows. The post-page API batches viewer-like lookup and count-only queries for the page so PostCards do not issue their own requests.
+- Use optimistic like/unlike updates across the signed-in viewer's feed, profile, and detail caches. Cancel in-flight queries, snapshot the affected caches, roll back on failure, and reconcile with the API's authoritative count/state on success.
+- Use explicit desired-state like and unlike operations with insert/delete. Do not use toggle endpoints or an upsert that requires update permission; the existing unique constraint prevents duplicate likes.
+- Keep replies flat and text-only. Use ascending `(created_at, id)` cursor pagination for conversation order and leave post/feed order newest-first.
+- Do not insert newly submitted replies into cursor pages before the database confirms them. Keep a successful new reply visible separately until an authoritative page includes it.
+- Allow only the reply owner to delete a reply, and use the shared destructive confirmation dialog. Preserve the existing confirmation/toast providers instead of creating duplicates.
 
-## Supabase schema proposal
+## Notifications and Realtime
 
-`supabase/proposed_migrations/username_case_insensitive_unique.sql` is an unexecuted proposal. It exists because the application checks username collisions, but authenticated clients with permitted profile-column updates can write through other paths and race that check. A unique index on `lower(username)` makes case-insensitive uniqueness a database invariant. Review and resolve existing case-insensitive duplicates before applying it.
+- Let the existing PostgreSQL triggers create follow, like, and reply notifications. Do not insert notifications from the client or Route Handlers, call trigger functions through RPC, aggregate history, or delete historical notifications when activity is undone.
+- Protect notification history with existing recipient-scoped RLS. The application updates only `is_read`; it never grants or uses notification insert/delete permissions.
+- Use one Supabase Realtime channel per authenticated application instance, filtered by the current recipient UUID. Do not subscribe to feed or engagement changes.
+- Treat Realtime payloads as invalidation signals, not complete UI records. Refetch joined notification data and the exact unread count from Postgres after inserts, read-state changes, initial subscription, and reconnects.
+- For mark-all-read, update only unread rows and return the IDs changed by that database statement. This avoids marking notifications that arrive concurrently as read.
+- Keep notification queries viewer-scoped and clear or isolate caches when auth changes. Use query focus/reconnect refetch as a fallback for missed Realtime events.
+- Require only `public.notifications` in the `supabase_realtime` publication. Check before adding it, and do not enable publication events for unrelated tables.
+
+## Scope and verification
+
+- Keep this MVP on Next.js Route Handlers, Supabase JS/SSR, TanStack Query, and the existing UI primitives. Do not add a separate WebSocket service, database table, counter column, or new runtime dependency.
+- Keep Storybook data isolated from runtime routes.
+- Verify type/build/story builds locally; test RLS, triggers, publication configuration, and two-account Realtime behavior manually against the configured Supabase project.

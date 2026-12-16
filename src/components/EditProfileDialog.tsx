@@ -5,6 +5,7 @@ import { Camera, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import DefaultAvatar from "@/components/DefaultAvatar";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/contexts/confirmation-context";
 import {
   useRemoveAvatar,
   useUpdateProfile,
@@ -42,6 +43,7 @@ export default function EditProfileDialog({
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadAvatar();
   const removeAvatar = useRemoveAvatar();
+  const { confirm } = useConfirmation();
   const isProcessing =
     updateProfile.isPending || uploadAvatar.isPending || removeAvatar.isPending;
   const hasAvatar = Boolean(profile.avatar_url);
@@ -74,8 +76,35 @@ export default function EditProfileDialog({
    * Confirms before discarding any local text or avatar selection changes.
    */
   function closeEditor() {
-    if (dirty && !window.confirm("Discard your unsaved profile changes?")) return;
-    onOpenChange(false);
+    if (isProcessing) return;
+    if (!dirty) {
+      onOpenChange(false);
+      return;
+    }
+    void confirm({
+      title: "Discard changes?",
+      description: "Your unsaved profile changes will be lost.",
+      confirmLabel: "Discard",
+      cancelLabel: "Keep editing",
+      variant: "destructive",
+    }).then((accepted) => {
+      if (accepted) onOpenChange(false);
+    });
+  }
+
+  /**
+   * Confirms photo removal before staging it for the profile's Save action.
+   */
+  async function confirmPhotoRemoval() {
+    const accepted = await confirm({
+      title: "Remove photo?",
+      description:
+        "This will remove your current profile photo and replace it with the default avatar.",
+      confirmLabel: "Remove",
+      cancelLabel: "Cancel",
+      variant: "destructive",
+    });
+    if (accepted) setRemovePhoto(true);
   }
 
   /**
@@ -166,8 +195,11 @@ export default function EditProfileDialog({
       aria-labelledby="edit-profile-title"
       onClose={() => onOpenChange(false)}
       onCancel={(event) => {
-        if (dirty && !window.confirm("Discard your unsaved profile changes?")) {
+        if (isProcessing) {
           event.preventDefault();
+        } else if (dirty) {
+          event.preventDefault();
+          closeEditor();
         }
       }}
       className="m-auto max-h-[90dvh] w-[min(100%-1rem,36rem)] overflow-y-auto rounded-2xl border border-line bg-bg p-0 text-text shadow-2xl backdrop:bg-black/60"
@@ -176,6 +208,7 @@ export default function EditProfileDialog({
         <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-line bg-bg/95 p-4 backdrop-blur">
           <button
             type="button"
+            disabled={isProcessing}
             onClick={closeEditor}
             aria-label="Close edit profile"
             className="rounded-full p-2 hover:bg-surface"
@@ -243,7 +276,7 @@ export default function EditProfileDialog({
                   type="button"
                   disabled={isProcessing}
                   onClick={() => {
-                    setRemovePhoto(true);
+                    void confirmPhotoRemoval();
                     setMessage("");
                     setErrorMessage("");
                   }}

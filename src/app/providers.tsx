@@ -1,8 +1,13 @@
 "use client";
+// Mounts one query cache, auth session, toast layer, and confirmation dialog.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { AuthProvider } from "@/contexts/auth-context";
-// Shares the query cache and one Supabase authentication state across the app.
+import { ConfirmationProvider } from "@/contexts/confirmation-context";
+import { ToastProvider } from "@/contexts/toast-context";
+/**
+ * Shares cache and application feedback providers across all route segments.
+ */
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
     () =>
@@ -10,7 +15,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   );
   return (
     <QueryClientProvider client={client}>
-      <AuthProvider>{children}</AuthProvider>
+      <ToastProvider>
+        <ConfirmationProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ConfirmationProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { createClient } from "@/lib/supabase/client";
-import InlineNotice from "@/components/ui/InlineNotice";
 
 const signInSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -260,10 +259,7 @@ export default function AuthForm() {
           <Mail aria-hidden="true" className="size-7" />
         </div>
         <h1 className="text-3xl font-extrabold">{confirmationTitle}</h1>
-        <InlineNotice
-          tone={confirmationState === "failed" ? "error" : "info"}
-          message={confirmationMessage}
-        />
+        <p className="text-muted">{confirmationMessage}</p>
         {email && confirmationState !== "failed" && (
           <p className="break-all font-semibold">{email}</p>
         )}
@@ -298,18 +294,14 @@ export default function AuthForm() {
           </button>
         </form>
         {resendError && (
-          <InlineNotice
-            tone="error"
-            title="Couldn't send the email"
-            message={resendError}
-          />
+          <p role="alert" className="text-red-500">
+            {resendError}
+          </p>
         )}
         {resendNotice && (
-          <InlineNotice
-            tone="success"
-            title="Request sent"
-            message={resendNotice}
-          />
+          <p role="status" className="text-muted">
+            {resendNotice}
+          </p>
         )}
         <p className="text-sm text-muted">
           Check your spam folder if the message is not in your inbox. You can use
@@ -402,11 +394,9 @@ export default function AuthForm() {
           />
         )}
         {formError && (
-          <InlineNotice
-            tone="error"
-            title={isSignUp ? "Couldn't create your account" : "Couldn't sign in"}
-            message={formError}
-          />
+          <p role="alert" className="text-red-500">
+            {formError}
+          </p>
         )}
         <button className={buttonClass} disabled={pending}>
           {pending ? "Please wait…" : isSignUp ? "Sign up" : "Sign in"}
