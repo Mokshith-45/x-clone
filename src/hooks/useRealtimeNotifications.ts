@@ -24,6 +24,7 @@ export function useRealtimeNotifications() {
 
     const supabase = createClient();
     let active = true;
+    let warnedUnavailable = false;
     const reconcile = () => {
       if (!active) return;
       void Promise.all([
@@ -72,16 +73,24 @@ export function useRealtimeNotifications() {
       .subscribe((subscriptionStatus, error) => {
         if (!active) return;
         if (subscriptionStatus === "SUBSCRIBED") {
+          warnedUnavailable = false;
           reconcile();
         } else if (
           subscriptionStatus === "CHANNEL_ERROR" ||
           subscriptionStatus === "TIMED_OUT" ||
           subscriptionStatus === "CLOSED"
         ) {
-          console.error("Notification Realtime subscription is unavailable.", {
-            status: subscriptionStatus,
-            message: error?.message,
-          });
+          reconcile();
+          if (warnedUnavailable) return;
+          warnedUnavailable = true;
+          console.warn(
+            "Notification Realtime is unavailable; notification queries will refresh on focus and reconnect.",
+            {
+              status: subscriptionStatus,
+              message:
+                error?.message ?? "The connection closed without error details.",
+            },
+          );
         }
       });
 
