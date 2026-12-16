@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { createClient } from "@/lib/supabase/client";
+import InlineNotice from "@/components/ui/InlineNotice";
 
 const signInSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -34,6 +35,8 @@ const fieldClass =
   "w-full rounded border border-line bg-bg p-3 text-text placeholder:text-muted";
 const buttonClass =
   "rounded-full bg-text p-3 font-bold text-bg disabled:cursor-not-allowed disabled:opacity-50";
+
+type ConfirmationState = "pending" | "failed" | "unconfirmed";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -74,13 +77,14 @@ export default function AuthForm() {
   const [resendError, setResendError] = useState("");
   const [resendNotice, setResendNotice] = useState("");
   const [pending, setPending] = useState(false);
-  const [confirmationFailed, setConfirmationFailed] = useState(false);
+  const [confirmationState, setConfirmationState] =
+    useState<ConfirmationState>("pending");
   const [resendCooldown, setResendCooldown] = useState(0);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("error") === "confirmation") {
       setMode("confirmation");
-      setConfirmationFailed(true);
+      setConfirmationState("failed");
     }
   }, []);
 
@@ -122,7 +126,7 @@ export default function AuthForm() {
       const { error } = await createClient().auth.signInWithPassword(parsed.data);
       if (error) {
         if (error.code === "email_not_confirmed") {
-          setConfirmationFailed(false);
+          setConfirmationState("unconfirmed");
           setMode("confirmation");
           return;
         }
@@ -187,7 +191,7 @@ export default function AuthForm() {
         return;
       }
 
-      setConfirmationFailed(false);
+      setConfirmationState("pending");
       setMode("confirmation");
     } catch (error) {
       setFormError(
@@ -237,29 +241,39 @@ export default function AuthForm() {
   };
 
   if (mode === "confirmation") {
+    const confirmationTitle =
+      confirmationState === "failed"
+        ? "We couldn't verify this link"
+        : confirmationState === "unconfirmed"
+          ? "Your email isn't confirmed yet"
+          : "Check your email";
+    const confirmationMessage =
+      confirmationState === "failed"
+        ? "This link may have expired or already been used. Try signing in with your registered email; if sign-in succeeds, your email is confirmed. If it is still unconfirmed, we'll tell you and let you resend the link."
+        : confirmationState === "unconfirmed"
+          ? "This account's email address has not been confirmed yet. Check your inbox for the confirmation link or request a new one below."
+          : "Email confirmation is required before you can sign in. Check your inbox and follow the confirmation link. If it has not arrived, request a resend below.";
+
     return (
       <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
         <div className="flex size-14 items-center justify-center rounded-full bg-surface text-brand">
           <Mail aria-hidden="true" className="size-7" />
         </div>
-        <h1 className="text-3xl font-extrabold">
-          {confirmationFailed ? "We couldn't confirm your email" : "Check your email"}
-        </h1>
-        <p className="text-muted">
-          {confirmationFailed
-            ? "This confirmation link may have expired or already been used. Enter your email to request another link."
-            : "Email confirmation is required before you can sign in. Check the inbox for this address and follow its confirmation link. If it has not arrived, request a resend below."}
-        </p>
-        {email && !confirmationFailed && (
+        <h1 className="text-3xl font-extrabold">{confirmationTitle}</h1>
+        <InlineNotice
+          tone={confirmationState === "failed" ? "error" : "info"}
+          message={confirmationMessage}
+        />
+        {email && confirmationState !== "failed" && (
           <p className="break-all font-semibold">{email}</p>
         )}
         <form onSubmit={resendConfirmation} className="flex flex-col gap-3">
-          {confirmationFailed && (
+          {confirmationState === "failed" && (
             <label htmlFor="resend-email" className="font-semibold">
               Email address
             </label>
           )}
-          {confirmationFailed && (
+          {confirmationState === "failed" && (
             <input
               id="resend-email"
               className={fieldClass}
@@ -284,14 +298,18 @@ export default function AuthForm() {
           </button>
         </form>
         {resendError && (
-          <p role="alert" className="text-red-500">
-            {resendError}
-          </p>
+          <InlineNotice
+            tone="error"
+            title="Couldn't send the email"
+            message={resendError}
+          />
         )}
         {resendNotice && (
-          <p role="status" className="text-muted">
-            {resendNotice}
-          </p>
+          <InlineNotice
+            tone="success"
+            title="Request sent"
+            message={resendNotice}
+          />
         )}
         <p className="text-sm text-muted">
           Check your spam folder if the message is not in your inbox. You can use
@@ -308,7 +326,7 @@ export default function AuthForm() {
         <button
           onClick={() => {
             setMode("sign-in");
-            setConfirmationFailed(false);
+            setConfirmationState("pending");
             setFormError("");
             setResendError("");
             setResendNotice("");
@@ -384,9 +402,11 @@ export default function AuthForm() {
           />
         )}
         {formError && (
-          <p role="alert" className="text-red-500">
-            {formError}
-          </p>
+          <InlineNotice
+            tone="error"
+            title={isSignUp ? "Couldn't create your account" : "Couldn't sign in"}
+            message={formError}
+          />
         )}
         <button className={buttonClass} disabled={pending}>
           {pending ? "Please wait…" : isSignUp ? "Sign up" : "Sign in"}

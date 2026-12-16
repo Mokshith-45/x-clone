@@ -1,9 +1,12 @@
 "use client";
 
+// Displays a circular remote avatar with a consistent accessible local fallback.
 import { UserRound } from "lucide-react";
 import { useState } from "react";
 
-// Shows a profile image or a consistent accessible silhouette fallback.
+/**
+ * Renders the stored image at the requested size and switches to a silhouette on error.
+ */
 export default function DefaultAvatar({
   src,
   name,

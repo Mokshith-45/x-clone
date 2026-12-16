@@ -1,9 +1,10 @@
+// Refreshes Supabase cookies and redirects unauthenticated protected page requests.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database.types";
 import { getSupabaseConfig } from "./config";
 
-const protectedPaths = ["/home", "/notifications", "/u/", "/post/"];
+const protectedPaths = ["/home", "/notifications", "/people", "/u/", "/post/"];
 
 function isProtectedPath(pathname: string): boolean {
   return protectedPaths.some(

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-// Verifies Supabase's email token hash and establishes the cookie session.
+// Verifies Supabase's email token hash and sends confirmed users to sign-in.
 export async function GET(request: NextRequest) {
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const type = request.nextUrl.searchParams.get("type");
@@ -12,18 +12,28 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({
+  const { data, error } = await supabase.auth.verifyOtp({
     token_hash: tokenHash,
     type: "email",
   });
 
-  if (error) return NextResponse.redirect(loginUrl);
+  if (error || !data.user) return NextResponse.redirect(loginUrl);
 
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  let sessionActive = false;
+  try {
+    const { error: signOutError } = await supabase.auth.signOut();
+    sessionActive =
+      Boolean(signOutError) &&
+      signOutError?.name !== "AuthSessionMissingError";
+  } catch {
+    sessionActive = true;
+  }
 
-  if (userError || !user) return NextResponse.redirect(loginUrl);
-  return NextResponse.redirect(new URL("/home", request.url));
+  const confirmedUrl = new URL("/auth/confirmed", request.url);
+  if (sessionActive) {
+    console.warn("The email was confirmed, but the confirmation session could not be cleared.");
+    confirmedUrl.searchParams.set("session", "active");
+  }
+
+  return NextResponse.redirect(confirmedUrl);
 }

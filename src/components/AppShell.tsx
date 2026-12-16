@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, Home, LogOut, SunMoon } from "lucide-react";
+// Provides responsive authenticated navigation and shared account discovery.
+import { Bell, Home, LogOut, SunMoon, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,6 +10,7 @@ import DefaultAvatar from "@/components/DefaultAvatar";
 import { useAuth } from "@/contexts/auth-context";
 import { useCurrentProfile } from "@/hooks/useProfile";
 import { createClient } from "@/lib/supabase/client";
+import WhoToFollow from "@/components/WhoToFollow";
 
 const item =
   "flex items-center gap-4 rounded-full p-3 text-xl hover:bg-surface";
@@ -126,6 +128,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Bell aria-hidden="true" />
           <span className="hidden xl:inline">Notifications</span>
         </Link>
+        <Link href="/people" className={item} aria-label="People">
+          <UsersRound aria-hidden="true" />
+          <span className="hidden xl:inline">People</span>
+        </Link>
         <Link
           href={`/u/${encodeURIComponent(profile.username)}`}
           className={item}
@@ -190,6 +196,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
         </section>
+        <WhoToFollow />
       </aside>
     </div>
   );
