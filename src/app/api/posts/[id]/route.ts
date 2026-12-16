@@ -7,7 +7,6 @@ import { deletePostImage, isOwnedPostPublicId } from "@/lib/cloudinary/server";
 import { fetchPostPage } from "@/lib/posts/server";
 
 const uuidSchema = z.string().uuid();
-const postColumns = "id, user_id, image_public_id";
 
 function privateJson(body: unknown, status = 200) {
   return NextResponse.json(body, {

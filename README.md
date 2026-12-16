@@ -1,6 +1,6 @@
 # X Clone
 
-A responsive X-inspired social application built with Next.js App Router, React, TypeScript, Tailwind CSS, TanStack Query, Supabase, and Cloudinary.
+A responsive X-inspired social application built with Next.js 15 App Router, React 19, TypeScript, Tailwind CSS 4, TanStack Query, Supabase, and Cloudinary.
 
 ## Project status
 
@@ -20,21 +20,46 @@ A responsive X-inspired social application built with Next.js App Router, React,
 
 This phase uses the existing Supabase tables, constraints, RLS policies, and triggers. It does not create, drop, or alter live database objects and does not use a service-role key.
 
+Architecture alternatives and the reasons for the chosen services are documented in [DECISIONS.md](./DECISIONS.md).
+
 ## Tech stack
 
-- Next.js 15 App Router, React 19, TypeScript, and Tailwind CSS
+- Next.js 15 App Router, React 19, TypeScript, and Tailwind CSS 4
 - TanStack Query for viewer-scoped profile and social caches
 - Supabase Auth, Postgres Data API, Supabase Realtime, and `@supabase/ssr`
 - Zod for profile, follow, authentication, and request validation
 - Cloudinary Node SDK for server-signed avatar and post image operations
 - Sharp for actual image decoding, validation, resizing, and re-encoding
-- Storybook for isolated component examples
+- Storybook with a11y/docs addons for isolated, themed component examples
+- ESLint, TypeScript checks, and Vitest for local quality checks
 
 ## Architecture
 
 The browser uses the cookie-backed Supabase client for authenticated, RLS-protected reads. Next.js Route Handlers use the server Supabase client and verify the current user with `auth.getUser()` before mutations. The browser never supplies a profile owner ID, Cloudinary public ID, or image URL for writes. Post APIs provide authenticated publishing, deletion, detail, profile timelines, and the chronological Following feed. Engagement and notification APIs use the same cookie-backed session and rely on existing RLS.
 
 See [`DECISIONS.md`](./DECISIONS.md) for the architecture decisions and tradeoffs behind these boundaries.
+
+```mermaid
+flowchart LR
+  Browser["Browser UI<br/>Next.js App Router"]
+  Query["TanStack Query<br/>viewer-scoped cache"]
+  RouteHandlers["Next.js Route Handlers<br/>auth, validation, mutations"]
+  SupabaseAuth["Supabase Auth<br/>cookie session"]
+  Postgres["Supabase Postgres<br/>RLS, constraints, triggers"]
+  Realtime["Supabase Realtime<br/>notification invalidation"]
+  Cloudinary["Cloudinary<br/>validated image assets"]
+  Storybook["Storybook"]
+  Fixtures["Isolated story fixtures"]
+
+  Browser --> Query
+  Query -->|"RLS-protected reads"| Postgres
+  Query -->|"authenticated requests"| RouteHandlers
+  RouteHandlers -->|"verify user"| SupabaseAuth
+  RouteHandlers -->|"session-scoped reads/writes"| Postgres
+  RouteHandlers -->|"server-only upload and cleanup"| Cloudinary
+  Realtime -->|"recipient-filtered invalidation"| Query
+  Storybook --> Fixtures
+```
 
 Profile text changes use `PATCH /api/profile`. Avatar uploads and removals use `POST` and `DELETE /api/profile/avatar`. Those handlers upload or clear a database reference before attempting to remove an old Cloudinary asset. Avatar changes use conditional profile updates so concurrent uploads cannot remove an asset still referenced by the profile.
 
@@ -46,7 +71,7 @@ Likes use desired-state `PUT`/`DELETE` operations and update viewer-scoped feed,
 
 ```text
 .
-├── .storybook/                      # Storybook configuration
+├── .storybook/                      # Storybook configuration, themes, and addons
 ├── src/
 │   ├── app/
 │   │   ├── (main)/                   # Protected home, profile, post, people, and social-list pages
@@ -57,7 +82,7 @@ Likes use desired-state `PUT`/`DELETE` operations and update viewer-scoped feed,
 │   │   └── providers.tsx             # TanStack Query and auth providers
 │   ├── components/
 │   │   ├── auth/                     # Login, signup, confirmation, and resend UI
-│   │   ├── ui/                       # Shared button primitive
+│   │   ├── ui/                       # Shared Tailwind/Radix primitives
 │   │   ├── AppShell.tsx              # Responsive navigation and account discovery
 │   │   ├── DefaultAvatar.tsx         # Remote avatar or accessible local fallback
 │   │   ├── EditProfileDialog.tsx     # Profile and avatar editing
@@ -88,29 +113,33 @@ Likes use desired-state `PUT`/`DELETE` operations and update viewer-scoped feed,
 │   │   ├── notifications/             # Notification contracts and validation
 │   │   ├── supabase/                  # Browser, server, config, and middleware clients
 │   │   ├── avatar-validation.ts       # Image decoding and format/size checks
+│   │   ├── avatar-validation.test.ts  # Image validation tests
+│   │   ├── query-retry.test.ts        # Query retry tests
 │   │   └── profile-schema.ts          # Shared profile/follow validation
 │   ├── middleware.ts                  # Session refresh and protected route matcher
 │   ├── contexts/                     # Auth, confirmation, and toast providers
-│   ├── stories/                      # Storybook stories and isolated fixtures
+│   ├── stories/                      # Storybook stories, docs, and isolated fixtures
 │   └── types/database.types.ts        # Typed profile, follow, post, like, reply, and notification rows
 ├── supabase/proposed_migrations/      # Optional, unexecuted schema proposal
 ├── DECISIONS.md                      # Architecture decisions and tradeoffs
 ├── README.md                         # Project setup, behavior, API, and verification guide
 ├── .env.example                      # Placeholder-only configuration
-└── package.json
+├── eslint.config.mjs                 # ESLint flat configuration
+├── package.json
+└── vitest.config.ts                  # Vitest aliases and test environment
 ```
 
 ## Local setup
 
-Requirements: Node.js and npm.
+Requirements: Node.js 22 or newer and npm.
 
 1. Copy `.env.example` to `.env.local`.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to your public Supabase project configuration.
 3. Configure the three Cloudinary variables below to enable avatar and post image operations. Text-only posts, authentication, and profile features continue to work without Cloudinary.
-4. Install and start the app:
+4. Install the locked dependencies and start the app:
 
    ```bash
-   npm install
+   npm ci
    npm run dev
    ```
 
@@ -231,7 +260,7 @@ The `useFollowingFeed` and `useProfilePosts` hooks use `useInfiniteQuery` and vi
 
 ## Shared confirmation and toast UI
 
-The app-level `ConfirmationProvider` exposes `useConfirmation()` for destructive and discard prompts. It renders a shared accessible dialog with themed default/destructive buttons, async pending/error states, Escape/backdrop cancellation, and queued promise resolution. Post deletion, unfollow, profile photo removal, and discarding profile/post drafts all use this UI. Logout has no confirmation requirement. `ToastProvider` provides consistent success/error feedback with dismiss and optional action links. The runtime contains no native `alert()`, `confirm()`, or `prompt()` calls.
+The app-level `ConfirmationProvider` exposes `useConfirmation()` for destructive and discard prompts. It renders a shared accessible Radix Alert Dialog with themed default/destructive buttons, async pending/error states, Escape/cancel behavior, and queued promise resolution. Post deletion, unfollow, profile photo removal, and discarding profile/post drafts all use this UI. Logout has no confirmation requirement. `ToastProvider` provides consistent success/error feedback with dismiss and optional action links. The runtime contains no native `alert()`, `confirm()`, or `prompt()` calls.
 
 ## API routes
 
@@ -264,12 +293,14 @@ All mutation handlers verify the session server-side, validate inputs, reject cr
 
 ```bash
 npm run lint
-npx tsc --noEmit
+npm run typecheck
+npm test
 npm run build
 npm run build-storybook
+npm audit
 ```
 
-This repository currently has no `lint` script. The other commands can be run locally; builds do not create test accounts, send email, or require Cloudinary credentials when no image operation is performed.
+The Vitest suite checks server-side avatar decoding/normalization, the 3 MiB size limit, unsupported formats, and transient-versus-client query retry behavior. Builds do not create test accounts, send email, or require Cloudinary credentials when no image operation is performed. Hosted Supabase schema, RLS, triggers, SMTP, Realtime publication, and live Cloudinary cleanup require manual verification.
 
 ## Manual verification
 
@@ -306,6 +337,23 @@ npm run build-storybook
 ```
 
 Storybook examples use isolated fixtures and never seed or populate runtime Supabase data.
+
+## Manual production deployment
+
+Deployment is deliberately manual; no hosted database changes or application deployment are performed by this repository.
+
+1. Choose a production Supabase project and manually verify the required tables, constraints, RLS policies, indexes, profile/notification triggers, and permissions. This local repository cannot confirm the hosted project state.
+2. Set the Supabase Site URL to the production origin and add the production and local `/auth/confirm` callback URLs to the allowed redirect URLs.
+3. Configure custom SMTP before enabling public signup. Supabase's default email sender is best-effort and intended for testing, not public production traffic.
+4. If live notifications are required, verify that `public.notifications` is already in `supabase_realtime`. Use the guarded query earlier in this README and only run the provided `ALTER PUBLICATION` statement when the table is absent.
+5. In Vercel, import the repository, configure a Node.js 22-or-newer runtime, and set the variables in the Environment variables section for Preview and Production. Keep Cloudinary credentials server-only; never add a Supabase service-role/secret key to this application.
+6. Before promoting a release, run all checks above and complete the two-account manual verification list. Confirm production email delivery, authorization isolation, image upload/removal, and Realtime notifications in a staging environment.
+
+The optional username index under `supabase/proposed_migrations/` is not applied automatically. Review existing usernames and migration impact separately before considering it.
+
+## Demo walkthrough
+
+Use two test accounts in separate browser sessions; the app does not seed demo content. Sign in, update a profile, follow the second account, publish a post, then use the second account to like and reply. Return to the first account to show notifications, follow lists, and the Following feed. Finish by switching themes, checking a mobile viewport, and opening Storybook for isolated component states. Never display real user data, email inboxes, environment files, or dashboard secrets.
 
 ## License
 

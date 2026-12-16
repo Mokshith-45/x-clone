@@ -29,7 +29,7 @@ export default function PeopleList({ direction }: { direction: "followers" | "fo
     return (
       <section className="p-6" role="alert">
         <h1 className="text-xl font-extrabold">{title} unavailable</h1>
-        <p className="mt-2 text-muted">We couldn't load this list.</p>
+        <p className="mt-2 text-muted">We couldn&apos;t load this list.</p>
         <button
           type="button"
           onClick={() => {
@@ -59,7 +59,7 @@ export default function PeopleList({ direction }: { direction: "followers" | "fo
     return (
       <section className="p-6" role="alert">
         <h1 className="text-xl font-extrabold">{title} unavailable</h1>
-        <p className="mt-2 text-muted">We couldn't load this list.</p>
+        <p className="mt-2 text-muted">We couldn&apos;t load this list.</p>
         <button
           type="button"
           onClick={() => void people.refetch()}

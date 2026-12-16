@@ -38,7 +38,8 @@ export default function NotificationsPage() {
           <h1 className="text-xl font-extrabold">Notifications</h1>
           {unreadCount.data !== undefined && (
             <p className="text-sm text-muted">
-              {unreadCount.data} unread
+              {unreadCount.data} unread{" "}
+              {unreadCount.data === 1 ? "notification" : "notifications"}
             </p>
           )}
         </div>

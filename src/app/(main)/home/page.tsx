@@ -57,7 +57,7 @@ export default function HomePage() {
         <section className="flex flex-col items-center gap-3 p-8 text-center">
           <h2 className="text-xl font-extrabold">Timeline unavailable</h2>
           <p className="text-muted">
-            We couldn't load your timeline. Check your connection and try again.
+            We couldn&apos;t load your timeline. Check your connection and try again.
           </p>
           <button
             type="button"

@@ -58,7 +58,7 @@ export default function Profile() {
       <section className="flex flex-col gap-3 p-4">
         <h1 className="text-xl font-extrabold">Profile unavailable</h1>
         <p className="text-muted">
-          We couldn't load this profile. Check your connection and try again.
+          We couldn&apos;t load this profile. Check your connection and try again.
         </p>
         <Button type="button" className="w-fit" onClick={() => void profileQuery.refetch()}>
           Try again
@@ -143,7 +143,9 @@ export default function Profile() {
               className="text-sm hover:underline"
             >
               <strong>{counts.data?.followers ?? "—"}</strong>{" "}
-              <span className="text-muted">Followers</span>
+              <span className="text-muted">
+                {counts.data?.followers === 1 ? "Follower" : "Followers"}
+              </span>
             </Link>
           </div>
         )}

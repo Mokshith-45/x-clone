@@ -35,7 +35,18 @@ export default function WhoToFollow() {
           </button>
         </div>
       ) : suggestions.data.length === 0 ? (
-        <p className="p-4 text-sm text-muted">No other accounts yet.</p>
+        <div className="p-4">
+          <p className="text-sm text-muted">
+            No new suggestions right now. Explore the directory to find more
+            people.
+          </p>
+          <Link
+            href="/people"
+            className="mt-2 inline-block text-sm font-bold text-brand hover:underline"
+          >
+            Browse people
+          </Link>
+        </div>
       ) : (
         <>
           {suggestions.data.slice(0, 5).map((account) => (

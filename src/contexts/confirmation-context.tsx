@@ -12,6 +12,12 @@ import {
 } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export type ConfirmationOptions = {
   title: string;
@@ -42,7 +48,6 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const nextId = useRef(0);
   const pendingRef = useRef(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const queueRef = useRef(queue);
   queueRef.current = queue;
 
@@ -67,20 +72,6 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
     setError("");
   }, []);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (queue.length && !dialog.open) dialog.showModal();
-    if (!queue.length && dialog.open) dialog.close();
-  }, [queue.length]);
-
-  useEffect(
-    () => () => {
-      queueRef.current.forEach((request) => request.resolve(false));
-    },
-    [],
-  );
-
   const active = queue[0];
 
   async function accept() {
@@ -102,24 +93,25 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
     if (!pendingRef.current) finish(false);
   }
 
+  useEffect(
+    () => () => {
+      queueRef.current.forEach((request) => request.resolve(false));
+    },
+    [],
+  );
+
   return (
     <ConfirmationContext.Provider value={{ confirm }}>
       {children}
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="confirmation-title"
-        aria-describedby="confirmation-description"
-        onCancel={(event) => {
-          event.preventDefault();
-          cancel();
+      <AlertDialog
+        open={Boolean(active)}
+        onOpenChange={(open) => {
+          if (!open) cancel();
         }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) cancel();
-        }}
-        className="m-auto w-[min(100%-2rem,24rem)] rounded-2xl border border-line bg-bg p-0 text-text shadow-2xl backdrop:bg-black/60"
       >
-        {active && (
-          <div className="space-y-4 p-6">
+        <AlertDialogContent>
+          {active && (
+            <div className="space-y-4 p-6">
             <div className="flex items-start gap-3">
               {active.variant === "destructive" && (
                 <AlertTriangle
@@ -128,12 +120,12 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
                 />
               )}
               <div className="min-w-0 flex-1">
-                <h2 id="confirmation-title" className="text-xl font-extrabold">
+                <AlertDialogTitle>
                   {active.title}
-                </h2>
-                <p id="confirmation-description" className="mt-2 whitespace-pre-wrap text-sm text-muted">
+                </AlertDialogTitle>
+                <AlertDialogDescription>
                   {active.description}
-                </p>
+                </AlertDialogDescription>
               </div>
               <button
                 type="button"
@@ -171,8 +163,9 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
               </Button>
             </div>
           </div>
-        )}
-      </dialog>
+          )}
+        </AlertDialogContent>
+      </AlertDialog>
     </ConfirmationContext.Provider>
   );
 }

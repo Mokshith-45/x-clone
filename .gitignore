@@ -9,8 +9,11 @@ out/
 build/
 dist/
 coverage/
+playwright-report/
+test-results/
 storybook-static/
 *.tsbuildinfo
+.eslintcache
 
 # Local environment files (keep the example template tracked)
 .env

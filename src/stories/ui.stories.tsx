@@ -30,7 +30,8 @@ import {
 } from "@/stories/fixtures";
 import type { SocialNotification } from "@/lib/notifications/contracts";
 
-export default { title: "UI" };
+const meta = { title: "Components/Examples" };
+export default meta;
 
 function StoryProviders({ children }: { children: React.ReactNode }) {
   return (
